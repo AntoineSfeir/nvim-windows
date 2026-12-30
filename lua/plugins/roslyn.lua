@@ -1,6 +1,10 @@
 return {
     {
         "seblyng/roslyn.nvim",
+        -- current roslyn.nvim needs nvim 0.12+; on older nvim (e.g. a Windows
+        -- box stuck on 0.11) skip it cleanly — treesitter highlighting and
+        -- everything else still works, just no C# LSP until nvim is updated.
+        enabled = vim.fn.has("nvim-0.12") == 1,
         ft = { "cs", "razor" },
         dependencies = {
             "tris203/rzls.nvim", -- Razor LSP, needed for .razor/.cshtml

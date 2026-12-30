@@ -35,9 +35,8 @@ Only the first two are **hard** requirements — the config starts cleanly witho
 | `git`             | lazy.nvim, treesitter, plugins               | `winget install Git.Git`                                 |
 | `ripgrep` (`rg`)  | Telescope live grep, grug-far                | `winget install BurntSushi.ripgrep.MSVC`                 |
 | `fd`              | Telescope file finding                       | `winget install sharkdp.fd`                              |
-| C compiler        | Treesitter parser compilation                | `winget install zig.zig` (easiest) or VS Build Tools     |
-| `cmake`           | telescope-fzf-native build                   | `winget install Kitware.CMake`                           |
-| `tree-sitter` CLI | Treesitter parser builds (main branch)       | `npm i -g tree-sitter-cli`                               |
+| C compiler        | **Not needed on Windows** — prebuilt parser DLLs for every configured language ship in `windows-runtime/parser` | — |
+| `cmake`           | telescope-fzf-native build (optional; skipped without it) | `winget install Kitware.CMake`                |
 | Node.js **≥ 18**  | Many LSPs (ts_ls, pyright, angularls, etc.)  | `winget install OpenJS.NodeJS.LTS`                       |
 | Python **≥ 3.10** | debugpy, pyright                             | `winget install Python.Python.3.12`                      |
 | .NET SDK          | Roslyn LSP, C# debugging                     | `winget install Microsoft.DotNet.SDK.8`                  |
@@ -76,12 +75,13 @@ On first launch you'll see lazy.nvim's install screen. Wait for `q` to be availa
 
 ### Locked-down machines
 
-On a work PC where you can't install build tools, the config degrades gracefully instead of erroring:
+On a work PC where you can't install build tools, the config still works fully or degrades gracefully:
 
-- **No C compiler** → treesitter parsers aren't auto-installed; buffers fall back to Neovim's regex syntax highlighting. Install `zig` later and restart to light it up.
+- **No C compiler → full treesitter highlighting anyway.** Prebuilt Windows parser DLLs for every configured language are committed in `windows-runtime/parser` and picked up automatically (wired via lazy's `performance.rtp.paths` in `lua/config/lazy.lua`). They're cross-compiled to match the pinned nvim-treesitter revision — after updating that plugin, rebuild them from any Linux/WSL machine with `scripts/build-windows-parsers.sh` and commit the result. Exact grammar revisions are recorded in `windows-runtime/parser-revisions.json`.
 - **No make/cmake** → `telescope-fzf-native` is skipped entirely; Telescope uses its slower (but fine) Lua sorter.
 - **No ripgrep** → `<leader>fg` live grep and grug-far won't return results; `<leader>ff` find-files still works.
 - **No Node.js** → node-based LSPs (`ts_ls`, `pyright`, `angularls`, `html`, `cssls`, `jsonls`, `yamlls`, `eslint`, `intelephense`) fail to install in Mason; everything else still works. `lua_ls` and `clangd` ship as plain binaries.
+- **Neovim 0.11** → `roslyn.nvim` (C# LSP) requires nvim ≥ 0.12 and disables itself on older versions; C# treesitter highlighting still works. Update Neovim to get the C# LSP back.
 
 Neovim itself doesn't need admin rights: download `nvim-win64.zip` from the [releases page](https://github.com/neovim/neovim/releases), extract anywhere, and add its `bin` folder to your user `PATH`.
 
@@ -557,7 +557,7 @@ Press `<leader>tf` to toggle it for the session. To change the default, edit `fo
 | Plugins didn't install                          | `:Lazy sync` then restart                                    |
 | LSP not attaching                               | `:LspInfo` — check the server is installed (`:Mason`)        |
 | `:Mason` says a tool failed                     | Check the log: `:MasonLog`. Usually missing system dep.      |
-| No syntax highlighting (plain colors)           | No C compiler found, so no treesitter parsers were installed — install `zig` (or VS Build Tools) and restart |
+| No syntax highlighting (plain colors)           | Windows: shouldn't happen — prebuilt parsers ship in `windows-runtime/parser`. Linux: needs a C compiler for `:TSInstall` |
 | Treesitter errors on a parser                   | `:TSUpdate` then `:TSInstall <lang>`                         |
 | Telescope live grep returns nothing             | Install `ripgrep` (`rg --version` to verify)                 |
 | Telescope find files returns nothing            | Install `fd` (`winget install sharkdp.fd`)                   |
