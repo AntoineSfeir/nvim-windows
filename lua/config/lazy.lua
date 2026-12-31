@@ -21,16 +21,4 @@ require("lazy").setup({
   },
   change_detection = { notify = false },
   rocks = { enabled = false },
-  performance = {
-    rtp = {
-      -- windows-runtime/parser holds prebuilt treesitter parser DLLs so
-      -- Windows machines without a C compiler still get full highlighting.
-      -- lazy resets the runtimepath on setup, so the dir must be listed
-      -- here (not just rtp:prepend'ed) to survive. Rebuild the DLLs with
-      -- scripts/build-windows-parsers.sh after a nvim-treesitter update.
-      paths = vim.fn.has("win32") == 1
-          and { vim.fn.stdpath("config") .. "/windows-runtime" }
-          or {},
-    },
-  },
 })

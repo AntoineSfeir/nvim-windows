@@ -23,7 +23,8 @@ local parsers = {
     "xml",
     "bash",
     "dockerfile",
-    "dart",
+    "razor",
+    "sql",
 }
 
 return {
@@ -38,6 +39,10 @@ return {
         -- whose own queries target different grammar revisions.
         if vim.fn.has('win32') == 1 then
             vim.opt.rtp:prepend(plugin.dir .. '/runtime')
+            -- Prebuilt parser DLLs (rebuild: scripts/build-windows-parsers.sh).
+            -- Also ahead of nvim's bundled lua/vim/vimdoc parsers, which don't
+            -- match these queries.
+            vim.opt.rtp:prepend(vim.fn.stdpath('config') .. '/windows-runtime')
 
             -- nvim 0.11 rejects one pattern in the C++ query ("Impossible
             -- pattern"), which would disable C++ highlighting entirely.
@@ -69,9 +74,19 @@ return {
         vim.api.nvim_create_autocmd('FileType', {
             group = vim.api.nvim_create_augroup('treesitter.start', {}),
             callback = function(ev)
+                -- The razor grammar breaks on single-quoted attributes and on
+                -- `<` inside <script>, both common in MVC views. vim-razor's
+                -- syntax copes (plus Knockout: after/syntax/razor.vim).
+                if vim.api.nvim_buf_get_name(ev.buf):match('%.cshtml$') then
+                    return
+                end
                 -- Start highlighting if a parser exists for this filetype
                 if pcall(vim.treesitter.start, ev.buf) then
-                    vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                    -- Some languages (razor) have no indent query; keep their own indentexpr
+                    local lang = vim.treesitter.language.get_lang(ev.match)
+                    if lang and vim.treesitter.query.get(lang, 'indents') then
+                        vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                    end
                 end
             end,
         })

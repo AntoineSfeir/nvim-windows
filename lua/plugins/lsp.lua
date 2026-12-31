@@ -54,9 +54,10 @@ return {
         })
 
         -- Per-server overrides
-        vim.lsp.config('html', {
-            filetypes = { 'html', 'razor' },
-        })
+        -- On nvim 0.12+ Roslyn owns razor and forwards its markup to this server
+        if vim.fn.has('nvim-0.12') == 0 then
+            vim.lsp.config('html', { filetypes = { 'html', 'razor' } })
+        end
         vim.lsp.config('angularls', {
             root_markers = { 'angular.json', 'project.json' },
             workspace_required = true, -- don't attach to TS files outside Angular/Nx projects
@@ -94,9 +95,26 @@ return {
         require('mason').setup({
             registries = {
                 'github:mason-org/mason-registry',
-                'github:Crashdummyy/mason-registry', -- roslyn + rzls (C#/Razor)
+                'github:Crashdummyy/mason-registry', -- roslyn (C#/Razor)
             },
         })
+        -- Tools mason-lspconfig doesn't manage; skipped if their runtime is missing
+        local tools = {}
+        if vim.fn.executable('dotnet') == 1 and vim.fn.has('nvim-0.12') == 1 then
+            table.insert(tools, 'roslyn')
+        end
+        if vim.fn.executable('npm') == 1 then
+            table.insert(tools, 'sql-formatter')
+        end
+        local registry = require('mason-registry')
+        registry.refresh(function()
+            for _, name in ipairs(tools) do
+                local ok, pkg = pcall(registry.get_package, name)
+                if ok and not pkg:is_installed() and not pkg:is_installing() then
+                    pkg:install()
+                end
+            end
+        end)
         -- v2: installs the servers and auto-enables them (vim.lsp.enable)
         require('mason-lspconfig').setup({
             ensure_installed = {

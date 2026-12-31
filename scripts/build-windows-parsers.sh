@@ -16,7 +16,7 @@ mkdir -p "$OUT" "$WORK/src"
 
 # Languages from lua/plugins/treesitter.lua; `requires` deps resolved below.
 LANGS=(c c_sharp cpp lua vim vimdoc query markdown markdown_inline python
-    tsx typescript javascript php html css json yaml xml bash dockerfile dart)
+    tsx typescript javascript php html css json yaml xml bash dockerfile razor sql)
 
 # Locate the installed nvim-treesitter plugin (for its pinned revisions)
 PLUGIN=""

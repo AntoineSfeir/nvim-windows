@@ -1,6 +1,6 @@
 # Neovim Config (Windows)
 
-A minimal, fast, **VS Code-equivalent** Neovim setup focused on multi-language development across C# / .NET, React (JS / TS / TSX), Python, C / C++, Flutter / Dart, PHP, HTML, CSS, XML, and Markdown — without the bloat.
+A minimal, fast, **VS Code-equivalent** Neovim setup focused on multi-language development across C# / .NET (Blazor, Razor, Knockout), React (JS / TS / TSX), Python, C / C++, SQL, PHP, HTML, CSS, XML, and Markdown — without the bloat.
 
 This is the **native Windows** port of the WSL/Arch config: same plugins, same keymaps, with platform differences (paths, shells, compiled extensions) handled in the config itself. It still runs fine on Linux/WSL — every platform-specific branch is guarded — so one repo can serve both.
 
@@ -40,7 +40,6 @@ Only the first two are **hard** requirements — the config starts cleanly witho
 | Node.js **≥ 18**  | Many LSPs (ts_ls, pyright, angularls, etc.)  | `winget install OpenJS.NodeJS.LTS`                       |
 | Python **≥ 3.10** | debugpy, pyright                             | `winget install Python.Python.3.12`                      |
 | .NET SDK          | Roslyn LSP, C# debugging                     | `winget install Microsoft.DotNet.SDK.8`                  |
-| Flutter SDK       | Dart LSP, hot reload, debugging              | [docs.flutter.dev](https://docs.flutter.dev/get-started/install/windows) |
 | `claude` CLI      | Claude Code integration                      | `npm i -g @anthropic-ai/claude-code`                     |
 | `lazygit`         | Full git TUI (`<leader>gg`)                  | `winget install JesseDuffield.lazygit`                   |
 | `glow` (optional) | In-nvim markdown preview                     | `winget install charmbracelet.glow`                      |
@@ -77,11 +76,11 @@ On first launch you'll see lazy.nvim's install screen. Wait for `q` to be availa
 
 On a work PC where you can't install build tools, the config still works fully or degrades gracefully:
 
-- **No C compiler → full treesitter highlighting anyway.** Prebuilt Windows parser DLLs for every configured language are committed in `windows-runtime/parser` and picked up automatically (wired via lazy's `performance.rtp.paths` in `lua/config/lazy.lua`). They're cross-compiled to match the pinned nvim-treesitter revision — after updating that plugin, rebuild them from any Linux/WSL machine with `scripts/build-windows-parsers.sh` and commit the result. Exact grammar revisions are recorded in `windows-runtime/parser-revisions.json`.
+- **No C compiler → full treesitter highlighting anyway.** Prebuilt Windows parser DLLs for every configured language are committed in `windows-runtime/parser` and picked up automatically (wired in `lua/plugins/treesitter.lua`). They're cross-compiled to match the pinned nvim-treesitter revision — after updating that plugin, rebuild them from any Linux/WSL machine with `scripts/build-windows-parsers.sh` and commit the result. Exact grammar revisions are recorded in `windows-runtime/parser-revisions.json`.
 - **No make/cmake** → `telescope-fzf-native` is skipped entirely; Telescope uses its slower (but fine) Lua sorter.
 - **No ripgrep** → `<leader>fg` live grep and grug-far won't return results; `<leader>ff` find-files still works.
 - **No Node.js** → node-based LSPs (`ts_ls`, `pyright`, `angularls`, `html`, `cssls`, `jsonls`, `yamlls`, `eslint`, `intelephense`) fail to install in Mason; everything else still works. `lua_ls` and `clangd` ship as plain binaries.
-- **Neovim 0.11** → `roslyn.nvim` (C# LSP) requires nvim ≥ 0.12 and disables itself on older versions; C# treesitter highlighting still works. Update Neovim to get the C# LSP back.
+- **Neovim 0.11** → `roslyn.nvim` (C# / Razor LSP) requires nvim ≥ 0.12 and disables itself on older versions; C# treesitter highlighting still works. Update Neovim to get the C# LSP back.
 
 Neovim itself doesn't need admin rights: download `nvim-win64.zip` from the [releases page](https://github.com/neovim/neovim/releases), extract anywhere, and add its `bin` folder to your user `PATH`.
 
@@ -107,7 +106,6 @@ Neovim itself doesn't need admin rights: download `nvim-win64.zip` from the [rel
         ├── sessions.lua      # session restore (persistence.nvim)
         ├── dashboard.lua     # start screen (snacks.dashboard: keys, recent files, projects)
         ├── roslyn.lua        # C# / Razor LSP (Roslyn)
-        ├── flutter.lua       # Dart LSP, hot reload, DAP
         ├── dap.lua           # debug adapter protocol + UI + virtual text
         ├── formatter.lua     # conform.nvim — prettier, stylua, black
         ├── treesitter.lua    # syntax parsers
@@ -124,6 +122,7 @@ Neovim itself doesn't need admin rights: download `nvim-win64.zip` from the [rel
         ├── undotree.lua      # undo history visualizer
         ├── markdown.lua      # browser preview (markdown-preview) + glow
         ├── lualine.lua       # statusline
+        ├── database.lua      # SQL browser, queries, completion
         └── oneliners.lua     # small plugins (fugitive, oscyank, vim-tmux-navigator, etc.)
 ```
 
@@ -341,14 +340,15 @@ Start any leader sequence (e.g. press `<Space>` and wait) — a popup lists all 
 
 | Language        | LSP                            | Formatter             | Debugger           | Notes                          |
 | --------------- | ------------------------------ | --------------------- | ------------------ | ------------------------------ |
-| **C# / .NET**   | `roslyn` (via roslyn.nvim)     | `csharpier`           | `netcoredbg`       | Refactor, rename, code lens    |
-| **Razor**       | `rzls`                         | —                     | (via netcoredbg)   | `.razor`, `.cshtml`            |
+| **C# / .NET**   | `roslyn` (via roslyn.nvim)     | `csharpier`, else Roslyn | `netcoredbg`    | Needs Neovim ≥ 0.12 and .NET 10 |
+| **Blazor / Razor** | `roslyn` (+ `html` for markup) | Roslyn (manual)    | (via netcoredbg)   | `.razor`, `.cshtml`            |
+| **Knockout**    | —                              | —                     | —                  | `data-bind` and `<!-- ko -->` highlighted as JS in `.cshtml` / `.html` |
+| **SQL**         | dadbod completion              | `sql-formatter` (T-SQL, manual) | —        | Browser and queries: `<leader>B` |
 | **TypeScript**  | `ts_ls`                        | prettierd / prettier  | `js-debug-adapter` | Includes React TSX             |
 | **JavaScript**  | `ts_ls`, `eslint`              | prettierd / prettier  | `js-debug-adapter` | Includes JSX                   |
 | **Angular**     | `angularls`                    | prettier              | js-debug           | Auto-detects `angular.json`    |
 | **Python**      | `pyright`                      | `black`               | `debugpy`          |                                |
 | **C / C++**     | `clangd`                       | clangd                | `codelldb`         |                                |
-| **Dart / Flutter** | flutter-tools (Dart Analysis)| dart format           | flutter DAP        | Hot reload via `<leader>FR`    |
 | **Lua**         | `lua_ls`                       | `stylua`              | —                  | `vim` global pre-configured    |
 | **PHP**         | `intelephense`                 | prettier              | —                  | `<leader>cc` runs php-cs-fixer |
 | **HTML**        | `html`                         | prettier              | —                  |                                |
@@ -461,19 +461,16 @@ For machines where Claude isn't allowed. Run `:Copilot auth` once to sign in. No
 | `<leader>ms`  | Stop browser preview                       |
 | `<leader>mg`  | Glow preview (inside nvim, requires `glow` CLI) |
 
-### Flutter (`<leader>F`)
+### Database (`<leader>B`)
 
-| Map           | Action               |
-| ------------- | -------------------- |
-| `<leader>Fr`  | Run Flutter app      |
-| `<leader>FR`  | Hot restart          |
-| `<leader>Fq`  | Quit Flutter session |
-| `<leader>Fd`  | Pick device          |
-| `<leader>Fe`  | Pick emulator        |
-| `<leader>Fo`  | Toggle widget outline|
-| `<leader>Fl`  | Clear logs           |
+| Map           | Action                                          |
+| ------------- | ----------------------------------------------- |
+| `<leader>Bb`  | Toggle the database browser                     |
+| `<leader>Ba`  | Add a connection                                |
+| `<leader>Bf`  | Attach the current `.sql` buffer to a database  |
+| `<leader>Br`  | Run the query, or the visual selection          |
 
-> Hot **reload** happens automatically on save once a Flutter session is running.
+SQL Server needs `sqlcmd` on PATH (`winget install Microsoft.Sqlcmd`). With Windows authentication the URL is `sqlserver://server/database?trustServerCertificate=true`. Connections are saved in `%LOCALAPPDATA%\nvim-data\db_ui`, outside this repo. Saving a query does not run it.
 
 ---
 
@@ -500,7 +497,6 @@ When the program exits, DAP UI auto-closes. Re-run with `<leader>dl`.
 - **C# / .NET:** publishes to `bin/Debug/`. Build first (`dotnet build`), then `<F5>`, then pick the `.dll`.
 - **C / C++:** uses `codelldb`. Compile with `-g` for symbols. You'll be prompted for the executable path.
 - **JavaScript / TypeScript / React:** uses `js-debug-adapter`. Best for Node services and React running in Chrome (attach mode).
-- **Flutter:** debugging is fully integrated — `<F5>` works once `<leader>Fr` has started a session.
 
 ---
 
@@ -560,7 +556,7 @@ Save, reopen nvim, run `:Lazy sync`.
 
 ### Disable autoformat on save
 
-Press `<leader>tf` to toggle it for the session. To change the default, edit `format_on_save` in `lua/plugins/formatter.lua`.
+SQL and Razor files are never formatted on save; use `<leader>l`. Press `<leader>tf` to toggle it for the session. To change the default, edit `format_on_save` in `lua/plugins/formatter.lua`.
 
 ---
 
@@ -579,9 +575,8 @@ Press `<leader>tf` to toggle it for the session. To change the default, edit `fo
 | Clipboard doesn't share with system             | Needs Neovim ≥ 0.10 on Windows (built-in); on Linux install xclip / wl-clipboard, over SSH use `<leader>y` (OSC52) |
 | Terminal opens cmd.exe instead of PowerShell    | `<C-\>` prefers `pwsh`, then `powershell` — check they're on PATH (see `lua/plugins/toggleterm.lua`) |
 | Claude pane doesn't open                        | `where.exe claude` (or `which claude`) — make sure the CLI is on PATH |
-| C# LSP not attaching                            | `:Mason` install `roslyn`; first attach is slow              |
+| C# / Razor LSP not attaching                    | Needs Neovim ≥ 0.12 and the .NET SDK; check `roslyn` in `:Mason`. First attach is slow. `:Roslyn target` picks the solution |
 | DAP says "no configuration for filetype"        | Open the language file first, then `<F5>` — Mason will auto-install on first run |
-| Flutter device picker is empty                  | Run `flutter doctor` outside nvim; resolve any errors        |
 | WSL: browser preview doesn't open               | Preview auto-opens the Windows default browser via `powershell.exe`; the URL (fixed port `8899`) is also echoed for ctrl+click. See `lua/plugins/markdown.lua` |
 | "Locale does not support UTF-8" in checkhealth  | Arch/WSL: uncomment `en_US.UTF-8` in `/etc/locale.gen`, run `sudo locale-gen` |
 | `clangd` / `lemminx` won't install (Linux)      | They ship as zip archives — install `unzip`, then `:MasonInstall clangd lemminx` |
@@ -607,7 +602,7 @@ Plugins used (and their authors):
 
 - **Plugin manager:** [folke/lazy.nvim](https://github.com/folke/lazy.nvim)
 - **Theme:** [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim)
-- **LSP:** [neovim/nvim-lspconfig](https://github.com/neovim/nvim-lspconfig), [williamboman/mason.nvim](https://github.com/williamboman/mason.nvim), [seblyng/roslyn.nvim](https://github.com/seblyng/roslyn.nvim), [tris203/rzls.nvim](https://github.com/tris203/rzls.nvim)
+- **LSP:** [neovim/nvim-lspconfig](https://github.com/neovim/nvim-lspconfig), [williamboman/mason.nvim](https://github.com/williamboman/mason.nvim), [seblyng/roslyn.nvim](https://github.com/seblyng/roslyn.nvim)
 - **Completion:** [saghen/blink.cmp](https://github.com/saghen/blink.cmp), [rafamadriz/friendly-snippets](https://github.com/rafamadriz/friendly-snippets)
 - **Editing:** [windwp/nvim-autopairs](https://github.com/windwp/nvim-autopairs), [kylechui/nvim-surround](https://github.com/kylechui/nvim-surround), [MagicDuck/grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim), [folke/todo-comments.nvim](https://github.com/folke/todo-comments.nvim), [lukas-reineke/indent-blankline.nvim](https://github.com/lukas-reineke/indent-blankline.nvim)
 - **Sessions:** [folke/persistence.nvim](https://github.com/folke/persistence.nvim)
@@ -619,11 +614,11 @@ Plugins used (and their authors):
 - **Marks:** [ThePrimeagen/harpoon](https://github.com/ThePrimeagen/harpoon)
 - **Git:** [lewis6991/gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim), [sindrets/diffview.nvim](https://github.com/sindrets/diffview.nvim), [tpope/vim-fugitive](https://github.com/tpope/vim-fugitive), [lazygit](https://github.com/jesseduffield/lazygit) via [folke/snacks.nvim](https://github.com/folke/snacks.nvim)
 - **Debugger:** [mfussenegger/nvim-dap](https://github.com/mfussenegger/nvim-dap), [rcarriga/nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui), [theHamsta/nvim-dap-virtual-text](https://github.com/theHamsta/nvim-dap-virtual-text), [jay-babu/mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim)
+- **Database:** [tpope/vim-dadbod](https://github.com/tpope/vim-dadbod), [kristijanhusak/vim-dadbod-ui](https://github.com/kristijanhusak/vim-dadbod-ui)
 - **Formatter:** [stevearc/conform.nvim](https://github.com/stevearc/conform.nvim)
 - **Terminal:** [akinsho/toggleterm.nvim](https://github.com/akinsho/toggleterm.nvim)
 - **Discoverability:** [folke/which-key.nvim](https://github.com/folke/which-key.nvim)
 - **AI:** [coder/claudecode.nvim](https://github.com/coder/claudecode.nvim)
-- **Flutter:** [nvim-flutter/flutter-tools.nvim](https://github.com/nvim-flutter/flutter-tools.nvim)
 - **Statusline:** [nvim-lualine/lualine.nvim](https://github.com/nvim-lualine/lualine.nvim)
 - **Dashboard:** [folke/snacks.nvim](https://github.com/folke/snacks.nvim) (also powers the lazygit float)
 - **Undo:** [mbbill/undotree](https://github.com/mbbill/undotree)

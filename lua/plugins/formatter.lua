@@ -22,13 +22,23 @@ return {
                 sh = { 'shfmt' },
                 bash = { 'shfmt' },
                 python = { 'black' },
-                csharp = { 'csharpier' },
+                cs = { 'csharpier' },
+                sql = { 'sql_formatter' },
+            },
+            formatters = {
+                sql_formatter = { prepend_args = { '--language', 'tsql' } },
             },
 
             -- Format on save (toggle with <leader>tf). lsp_format = 'fallback'
             -- means: use the LSP only for filetypes with no formatter above.
             format_on_save = function(bufnr)
                 if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
+                    return
+                end
+                -- Reformatting whole SQL scripts or Razor views makes noisy
+                -- diffs; format those by hand with <leader>l.
+                local ft = vim.bo[bufnr].filetype
+                if ft == 'sql' or ft == 'razor' then
                     return
                 end
                 return { timeout_ms = 1000, lsp_format = 'fallback' }
