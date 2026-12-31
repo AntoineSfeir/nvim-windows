@@ -16,6 +16,7 @@ return {
             { "<leader>c", group = "code/cd" },
             { "<leader>r", group = "reload/refactor" },
             { "<leader>C", group = "claude" },
+            { "<leader>P", group = "copilot" },
             { "<leader>F", group = "flutter" },
             { "<leader>m", group = "markdown" },
         },

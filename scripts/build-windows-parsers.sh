@@ -42,7 +42,7 @@ fi
 # Dump name/url/revision/location for the languages + their `requires` deps
 nvim --headless -l /dev/stdin > "$WORK/list.txt" <<EOF
 local parsers = dofile("$PLUGIN/lua/nvim-treesitter/parsers.lua")
-local want = { "$(printf '%s", "' "${LANGS[@]}" | sed 's/, "$//')" }
+local want = { $(printf '"%s", ' "${LANGS[@]}") }
 local seen, order = {}, {}
 local function add(name)
     if seen[name] then return end
@@ -78,7 +78,7 @@ while read -r name url rev loc; do
     [ -f "$dir/src/scanner.c" ] && srcs+=("$dir/src/scanner.c")
     [ -f "$dir/src/scanner.cc" ] && { srcs+=("$dir/src/scanner.cc"); cc_cmd=("$ZIG" c++); }
     "${cc_cmd[@]}" -target x86_64-windows-gnu -Os -shared -I "$dir/src" "${srcs[@]}" -o "$OUT/$name.dll"
-    rm -f "$OUT/$name.dll.obj" "$OUT/$name.lib" "$OUT/$name.pdb"
+    rm -f "$OUT/$name.dll.obj" "$OUT/$name.lib" "$OUT/parser.lib" "$OUT/$name.pdb"
     [ $first -eq 0 ] && echo "," >> "$REPO/windows-runtime/parser-revisions.json.tmp"
     printf '{"name":"%s","url":"%s","revision":"%s","location":"%s"}' "$name" "$url" "$rev" "${loc/-/}" \
         >> "$REPO/windows-runtime/parser-revisions.json.tmp"

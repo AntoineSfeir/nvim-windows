@@ -31,7 +31,7 @@ Only the first two are **hard** requirements — the config starts cleanly witho
 
 | Tool              | Why                                          | Install (Windows)                                        |
 | ----------------- | -------------------------------------------- | -------------------------------------------------------- |
-| Neovim **≥ 0.10** | LSP / DAP / Treesitter features              | `winget install Neovim.Neovim`                           |
+| Neovim **≥ 0.11** | LSP / DAP / Treesitter features              | `winget install Neovim.Neovim`                           |
 | `git`             | lazy.nvim, treesitter, plugins               | `winget install Git.Git`                                 |
 | `ripgrep` (`rg`)  | Telescope live grep, grug-far                | `winget install BurntSushi.ripgrep.MSVC`                 |
 | `fd`              | Telescope file finding                       | `winget install sharkdp.fd`                              |
@@ -437,6 +437,20 @@ Start any leader sequence (e.g. press `<Space>` and wait) — a popup lists all 
 | `<leader>Ca`  | Accept proposed diff            |
 | `<leader>Cd`  | Reject proposed diff            |
 | `<leader>Cx`  | Connection status               |
+
+### GitHub Copilot (`<leader>P`)
+
+For machines where Claude isn't allowed. Run `:Copilot auth` once to sign in. No Node.js needed: the native language server (roughly 100 MB) downloads on first use. Chat needs `curl`, which ships with Windows.
+
+| Map           | Action                                      |
+| ------------- | ------------------------------------------- |
+| `<M-l>` / `<M-w>` / `<M-j>` (insert) | Accept suggestion / word / line |
+| `<M-]>` / `<M-[>` (insert) | Next / previous suggestion     |
+| `<C-]>` (insert) | Dismiss suggestion                       |
+| `<leader>Pc`  | Toggle chat                                 |
+| `<leader>Pq`  | Quick question about the current buffer     |
+| `<leader>Pm`  | Choose model                                |
+| `<leader>Pe` / `Pr` / `Pf` / `Pt` / `Pd` | Explain / review / fix / tests / docs (buffer, or visual selection) |
 
 ### Markdown (`<leader>m`, only in `.md` files)
 
